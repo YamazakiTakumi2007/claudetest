@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DeviceShareにログイン・新規登録">
+  <title>ログイン / 新規登録 - DeviceShare</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- ヘッダー -->
+  <header class="header"></header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+    <div class="container" style="max-width: 500px;">
+      <h1 class="page-title text-center">DeviceShareへようこそ</h1>
+      <p class="page-subtitle text-center">ログインまたは新規登録してください</p>
+
+      <!-- タブ -->
+      <div class="tabs">
+        <div class="tab active" data-tab="login" onclick="switchTab('login')">ログイン</div>
+        <div class="tab" data-tab="register" onclick="switchTab('register')">新規登録</div>
+      </div>
+
+      <!-- ログインフォーム -->
+      <div class="tab-content active" id="login-content">
+        <div class="card">
+          <div class="card-body">
+            <form id="login-form" onsubmit="handleLogin(event)">
+              <div class="form-group">
+                <label class="form-label">メールアドレス</label>
+                <input type="email" name="email" class="form-control" placeholder="example@email.com" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">パスワード</label>
+                <input type="password" name="password" class="form-control" placeholder="8文字以上" required>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block">ログイン</button>
+            </form>
+
+            <!-- デモアカウント情報 -->
+            <div class="mt-lg" style="padding: 16px; background-color: var(--background-light); border-radius: 8px;">
+              <p class="font-bold mb-sm">デモアカウント</p>
+              <p class="text-secondary" style="font-size: 0.875rem;">
+                メール: tech@example.com<br>
+                パスワード: password123
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 新規登録フォーム -->
+      <div class="tab-content" id="register-content">
+        <div class="card">
+          <div class="card-body">
+            <form id="register-form" onsubmit="handleRegister(event)">
+              <div class="form-group">
+                <label class="form-label">ユーザー名</label>
+                <input type="text" name="username" class="form-control" placeholder="例: techLover" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">メールアドレス</label>
+                <input type="email" name="email" class="form-control" placeholder="example@email.com" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">パスワード</label>
+                <input type="password" name="password" class="form-control" placeholder="8文字以上" required>
+                <div class="form-helper">パスワードは8文字以上である必要があります</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">自己紹介（任意）</label>
+                <textarea name="bio" class="form-control" rows="3" placeholder="ガジェット好きです..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block">新規登録</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="footer"></footer>
+
+  <!-- JavaScriptファイル -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/reviews.js"></script>
+  <script src="js/rentals.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- ページ固有のスクリプト -->
+  <script>
+    // ログイン済みの場合はリダイレクト
+    if (isLoggedIn()) {
+      window.location.href = 'dashboard.html';
+    }
+
+    // タブ切り替え
+    function switchTab(tabName) {
+      // タブのアクティブ状態を更新
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+        if (tab.dataset.tab === tabName) {
+          tab.classList.add('active');
+        }
+      });
+
+      // コンテンツの表示を切り替え
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(`${tabName}-content`).classList.add('active');
+    }
+
+    // ログイン処理
+    function handleLogin(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+      const email = formData.get('email');
+      const password = formData.get('password');
+
+      showLoading();
+
+      setTimeout(() => {
+        const user = login(email, password);
+        hideLoading();
+
+        if (user) {
+          showAlert('ログインしました', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1000);
+        } else {
+          showAlert('メールアドレスまたはパスワードが正しくありません', 'error');
+        }
+      }, 500);
+    }
+
+    // 新規登録処理
+    function handleRegister(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const userData = {
+        username: formData.get('username'),
+        email: formData.get('email'),
+        password: formData.get('password'),
+        bio: formData.get('bio')
+      };
+
+      // バリデーション
+      if (!validateEmail(userData.email)) {
+        showAlert('有効なメールアドレスを入力してください', 'error');
+        return;
+      }
+
+      if (!validatePassword(userData.password)) {
+        showAlert('パスワードは8文字以上である必要があります', 'error');
+        return;
+      }
+
+      showLoading();
+
+      setTimeout(() => {
+        const result = register(userData);
+        hideLoading();
+
+        if (result.error) {
+          showAlert(result.error, 'error');
+        } else {
+          showAlert('登録が完了しました', 'success');
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1000);
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>

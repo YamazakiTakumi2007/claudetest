@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ユーザープロフィール設定">
+  <title>プロフィール - DeviceShare</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- ヘッダー -->
+  <header class="header"></header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+    <div class="container" style="max-width: 800px;">
+      <h1 class="page-title">プロフィール</h1>
+
+      <!-- プロフィール情報 -->
+      <div class="card mb-lg">
+        <div class="card-body">
+          <div style="display: flex; align-items: center; gap: 24px; margin-bottom: 24px;">
+            <img id="profile-image" src="" alt="Profile" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+            <div style="flex: 1;">
+              <h2 id="profile-username" class="font-bold" style="font-size: 1.5rem; margin-bottom: 8px;"></h2>
+              <div class="rating mb-sm">
+                <span id="profile-rating"></span>
+                <span class="rating-count" id="profile-rentals"></span>
+              </div>
+              <p id="profile-bio" class="text-secondary"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- タブ -->
+      <div class="tabs">
+        <div class="tab active" data-tab="edit-profile" onclick="switchProfileTab('edit-profile')">プロフィール編集</div>
+        <div class="tab" data-tab="affiliate" onclick="switchProfileTab('affiliate')">アフィリエイト設定</div>
+        <div class="tab" data-tab="password" onclick="switchProfileTab('password')">パスワード変更</div>
+      </div>
+
+      <!-- プロフィール編集 -->
+      <div class="tab-content active" id="edit-profile-content">
+        <div class="card">
+          <div class="card-body">
+            <form id="profile-form" onsubmit="handleUpdateProfile(event)">
+              <div class="form-group">
+                <label class="form-label">ユーザー名</label>
+                <input type="text" name="username" class="form-control" id="input-username" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">メールアドレス</label>
+                <input type="email" name="email" class="form-control" id="input-email" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">プロフィール画像URL</label>
+                <input type="url" name="profileImage" class="form-control" id="input-image">
+              </div>
+              <div class="form-group">
+                <label class="form-label">自己紹介</label>
+                <textarea name="bio" class="form-control" rows="4" id="input-bio"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">更新する</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- アフィリエイト設定 -->
+      <div class="tab-content" id="affiliate-content">
+        <div class="card">
+          <div class="card-body">
+            <p class="text-secondary mb-lg">
+              アフィリエイトIDを設定すると、あなたのデバイスから購入されたときに収益を得ることができます。
+            </p>
+            <form id="affiliate-form" onsubmit="handleUpdateAffiliate(event)">
+              <div class="form-group">
+                <label class="form-label">楽天アフィリエイトID</label>
+                <input type="text" name="rakuten" class="form-control" id="input-rakuten" placeholder="rakuten_id_123">
+                <div class="form-helper">楽天アフィリエイトIDを入力してください</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">AmazonアソシエイトID</label>
+                <input type="text" name="amazon" class="form-control" id="input-amazon" placeholder="amazon_id_456">
+                <div class="form-helper">AmazonアソシエイトIDを入力してください</div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">保存する</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- パスワード変更 -->
+      <div class="tab-content" id="password-content">
+        <div class="card">
+          <div class="card-body">
+            <form id="password-form" onsubmit="handleChangePassword(event)">
+              <div class="form-group">
+                <label class="form-label">現在のパスワード</label>
+                <input type="password" name="oldPassword" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">新しいパスワード</label>
+                <input type="password" name="newPassword" class="form-control" minlength="8" required>
+                <div class="form-helper">パスワードは8文字以上である必要があります</div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">新しいパスワード（確認）</label>
+                <input type="password" name="confirmPassword" class="form-control" minlength="8" required>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">変更する</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="footer"></footer>
+
+  <!-- JavaScriptファイル -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/reviews.js"></script>
+  <script src="js/rentals.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- ページ固有のスクリプト -->
+  <script>
+    // ログインチェック
+    requireAuth();
+
+    const currentUser = getCurrentUser();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // プロフィール情報を表示
+      displayProfile();
+
+      // フォームに現在の値を設定
+      document.getElementById('input-username').value = currentUser.username;
+      document.getElementById('input-email').value = currentUser.email;
+      document.getElementById('input-image').value = currentUser.profileImage || '';
+      document.getElementById('input-bio').value = currentUser.bio || '';
+
+      // アフィリエイトIDを設定
+      if (currentUser.affiliateIds) {
+        document.getElementById('input-rakuten').value = currentUser.affiliateIds.rakuten || '';
+        document.getElementById('input-amazon').value = currentUser.affiliateIds.amazon || '';
+      }
+    });
+
+    function displayProfile() {
+      document.getElementById('profile-image').src = currentUser.profileImage;
+      document.getElementById('profile-username').textContent = currentUser.username;
+      document.getElementById('profile-rating').innerHTML = generateStarRating(currentUser.rating);
+      document.getElementById('profile-rentals').textContent = `(${currentUser.totalRentals}件の貸出実績)`;
+      document.getElementById('profile-bio').textContent = currentUser.bio || '自己紹介がありません';
+    }
+
+    function switchProfileTab(tabName) {
+      // タブのアクティブ状態を更新
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+        if (tab.dataset.tab === tabName) {
+          tab.classList.add('active');
+        }
+      });
+
+      // コンテンツの表示を切り替え
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(`${tabName}-content`).classList.add('active');
+    }
+
+    function handleUpdateProfile(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const updates = {
+        username: formData.get('username'),
+        email: formData.get('email'),
+        profileImage: formData.get('profileImage'),
+        bio: formData.get('bio')
+      };
+
+      showLoading();
+      setTimeout(() => {
+        const success = updateUserProfile(currentUser.id, updates);
+        hideLoading();
+
+        if (success) {
+          showAlert('プロフィールを更新しました', 'success');
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        } else {
+          showAlert('更新に失敗しました', 'error');
+        }
+      }, 500);
+    }
+
+    function handleUpdateAffiliate(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const affiliateIds = {
+        rakuten: formData.get('rakuten'),
+        amazon: formData.get('amazon')
+      };
+
+      showLoading();
+      setTimeout(() => {
+        const success = setAffiliateIds(currentUser.id, affiliateIds);
+        hideLoading();
+
+        if (success) {
+          showAlert('アフィリエイトIDを保存しました', 'success');
+        } else {
+          showAlert('保存に失敗しました', 'error');
+        }
+      }, 500);
+    }
+
+    function handleChangePassword(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const oldPassword = formData.get('oldPassword');
+      const newPassword = formData.get('newPassword');
+      const confirmPassword = formData.get('confirmPassword');
+
+      if (newPassword !== confirmPassword) {
+        showAlert('新しいパスワードが一致しません', 'error');
+        return;
+      }
+
+      showLoading();
+      setTimeout(() => {
+        const result = changePassword(currentUser.id, oldPassword, newPassword);
+        hideLoading();
+
+        if (result.success) {
+          showAlert('パスワードを変更しました', 'success');
+          form.reset();
+        } else {
+          showAlert(result.error, 'error');
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>

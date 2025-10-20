@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ダッシュボード - 自分のデバイスとレンタル管理">
+  <title>ダッシュボード - DeviceShare</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- ヘッダー -->
+  <header class="header"></header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+    <div class="container">
+      <h1 class="page-title">ダッシュボード</h1>
+
+      <!-- 統計カード -->
+      <div class="grid grid-4 mb-xl" id="stats-container"></div>
+
+      <!-- タブ -->
+      <div class="tabs">
+        <div class="tab active" data-tab="my-devices" onclick="switchDashboardTab('my-devices')">マイデバイス</div>
+        <div class="tab" data-tab="my-rentals" onclick="switchDashboardTab('my-rentals')">借りているデバイス</div>
+        <div class="tab" data-tab="rental-requests" onclick="switchDashboardTab('rental-requests')">レンタルリクエスト</div>
+        <div class="tab" data-tab="rental-history" onclick="switchDashboardTab('rental-history')">貸出履歴</div>
+      </div>
+
+      <!-- マイデバイス -->
+      <div class="tab-content active" id="my-devices-content">
+        <div class="flex-between mb-lg">
+          <h2 class="section-title" style="margin: 0;">マイデバイス</h2>
+          <button class="btn btn-primary" onclick="openAddDeviceModal()">デバイスを追加</button>
+        </div>
+        <div class="grid grid-auto" id="my-devices-container"></div>
+      </div>
+
+      <!-- 借りているデバイス -->
+      <div class="tab-content" id="my-rentals-content">
+        <h2 class="section-title">借りているデバイス</h2>
+        <div id="my-rentals-container"></div>
+      </div>
+
+      <!-- レンタルリクエスト -->
+      <div class="tab-content" id="rental-requests-content">
+        <h2 class="section-title">レンタルリクエスト</h2>
+        <div id="rental-requests-container"></div>
+      </div>
+
+      <!-- 貸出履歴 -->
+      <div class="tab-content" id="rental-history-content">
+        <h2 class="section-title">貸出履歴</h2>
+        <div id="rental-history-container"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="footer"></footer>
+
+  <!-- JavaScriptファイル -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/reviews.js"></script>
+  <script src="js/rentals.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- ページ固有のスクリプト -->
+  <script>
+    // ログインチェック
+    requireAuth();
+
+    const currentUser = getCurrentUser();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // 統計情報を表示
+      displayStats();
+
+      // マイデバイスを表示
+      displayMyDevices();
+
+      // レンタル情報を表示
+      displayMyRentals();
+      displayRentalRequests();
+      displayRentalHistory();
+
+      // URLパラメータでタブを切り替え
+      const tab = getQueryParam('tab');
+      if (tab) {
+        switchDashboardTab(tab);
+      }
+    });
+
+    function displayStats() {
+      const stats = getUserStats(currentUser.id);
+      const statsContainer = document.getElementById('stats-container');
+
+      statsContainer.innerHTML = `
+        <div class="card">
+          <div class="card-body text-center">
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--primary-color);">${stats.totalDevices}</div>
+            <div class="text-secondary">登録デバイス</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body text-center">
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--success-color);">${formatPrice(stats.totalEarnings)}</div>
+            <div class="text-secondary">総収益</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body text-center">
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--info-color);">${formatPrice(stats.thisMonthEarnings)}</div>
+            <div class="text-secondary">今月の収益</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body text-center">
+            <div style="font-size: 2.5rem; font-weight: bold; color: var(--warning-color);">${stats.pendingRentals}</div>
+            <div class="text-secondary">承認待ち</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function displayMyDevices() {
+      const devices = getDevicesByUserId(currentUser.id);
+      renderDevices(devices, 'my-devices-container');
+    }
+
+    function displayMyRentals() {
+      const rentals = getRentalsByRenterId(currentUser.id);
+      const activeRentals = rentals.filter(r => r.status === 'approved' || r.status === 'active' || r.status === 'requested');
+      renderRentals(activeRentals, 'my-rentals-container', 'renter');
+    }
+
+    function displayRentalRequests() {
+      const rentals = getRentalsByOwnerId(currentUser.id);
+      const requests = rentals.filter(r => r.status === 'requested');
+      renderRentals(requests, 'rental-requests-container', 'owner');
+    }
+
+    function displayRentalHistory() {
+      const rentals = getRentalsByOwnerId(currentUser.id);
+      const history = rentals.filter(r => r.status === 'returned' || r.status === 'cancelled');
+      renderRentals(history, 'rental-history-container', 'owner');
+    }
+
+    function switchDashboardTab(tabName) {
+      // タブのアクティブ状態を更新
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+        if (tab.dataset.tab === tabName) {
+          tab.classList.add('active');
+        }
+      });
+
+      // コンテンツの表示を切り替え
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(`${tabName}-content`).classList.add('active');
+    }
+
+    function openAddDeviceModal() {
+      const content = `
+        <form id="add-device-form" onsubmit="handleAddDevice(event)">
+          <div class="form-group">
+            <label class="form-label">デバイス名</label>
+            <input type="text" name="name" class="form-control" placeholder="例: Sony WH-1000XM5" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">カテゴリー</label>
+            <select name="category" class="form-control" required>
+              <option value="">選択してください</option>
+              <option value="ヘッドホン">ヘッドホン</option>
+              <option value="スマートウォッチ">スマートウォッチ</option>
+              <option value="カメラ">カメラ</option>
+              <option value="タブレット">タブレット</option>
+              <option value="VRゴーグル">VRゴーグル</option>
+              <option value="ゲーム機">ゲーム機</option>
+              <option value="ドローン">ドローン</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">1日レンタル料金（円）</label>
+            <input type="number" name="dailyRate" class="form-control" min="0" placeholder="500" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">画像URL（任意）</label>
+            <input type="url" name="imageUrl" class="form-control" placeholder="https://example.com/image.jpg">
+          </div>
+          <div class="form-group">
+            <label class="form-label">おすすめポイント</label>
+            <textarea name="description" class="form-control" rows="4" placeholder="デバイスの特徴や魅力を教えてください" required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amazon購入リンク（任意）</label>
+            <input type="url" name="amazonLink" class="form-control" placeholder="https://www.amazon.co.jp/...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">楽天購入リンク（任意）</label>
+            <input type="url" name="rakutenLink" class="form-control" placeholder="https://hb.afl.rakuten.co.jp/...">
+          </div>
+        </form>
+      `;
+
+      const footer = `
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="submit" form="add-device-form" class="btn btn-primary">追加する</button>
+      `;
+
+      showModal('デバイスを追加', content, { footer });
+    }
+
+    function handleAddDevice(event) {
+      event.preventDefault();
+
+      const form = event.target;
+      const formData = new FormData(form);
+
+      const deviceData = {
+        name: formData.get('name'),
+        category: formData.get('category'),
+        dailyRate: formData.get('dailyRate'),
+        imageUrl: formData.get('imageUrl'),
+        description: formData.get('description'),
+        purchaseLinks: {
+          amazon: formData.get('amazonLink'),
+          rakuten: formData.get('rakutenLink')
+        }
+      };
+
+      showLoading();
+      setTimeout(() => {
+        const result = addDevice(deviceData);
+        hideLoading();
+
+        if (result.error) {
+          showAlert(result.error, 'error');
+        } else {
+          closeModal();
+          showAlert('デバイスを追加しました', 'success');
+          setTimeout(() => {
+            window.location.reload();
+          }, 1000);
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="デバイス詳細情報とレビュー">
+  <title>デバイス詳細 - DeviceShare</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <!-- ヘッダー -->
+  <header class="header"></header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+    <div class="container">
+      <!-- デバイス詳細 -->
+      <div id="device-detail-container"></div>
+
+      <!-- レビューセクション -->
+      <section class="section">
+        <div class="flex-between mb-lg">
+          <h2 class="section-title" style="margin: 0;">レビュー</h2>
+          <button class="btn btn-primary" onclick="openReviewModal(deviceId)">レビューを書く</button>
+        </div>
+
+        <!-- レビュー統計 -->
+        <div id="review-stats-container"></div>
+
+        <!-- レビューフィルター -->
+        <div class="card mb-lg">
+          <div class="card-body">
+            <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+              <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">評価でフィルター</label>
+                <select id="rating-filter" class="form-control" onchange="filterReviewsHandler()">
+                  <option value="0">すべて</option>
+                  <option value="5">★5のみ</option>
+                  <option value="4">★4以上</option>
+                  <option value="3">★3以上</option>
+                </select>
+              </div>
+              <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">並び替え</label>
+                <select id="review-sort" class="form-control" onchange="sortReviewsHandler()">
+                  <option value="newest">新しい順</option>
+                  <option value="oldest">古い順</option>
+                  <option value="highest">評価が高い順</option>
+                  <option value="helpful">参考になった順</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- レビュー一覧 -->
+        <div id="reviews-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="footer"></footer>
+
+  <!-- JavaScriptファイル -->
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/devices.js"></script>
+  <script src="js/reviews.js"></script>
+  <script src="js/rentals.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- ページ固有のスクリプト -->
+  <script>
+    let deviceId;
+    let allReviews = [];
+    let filteredReviews = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // URLパラメータからデバイスIDを取得
+      deviceId = getQueryParam('id');
+
+      if (!deviceId) {
+        showAlert('デバイスが見つかりません', 'error');
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1500);
+        return;
+      }
+
+      // デバイス情報を取得
+      const device = getDeviceById(deviceId);
+
+      if (!device) {
+        showAlert('デバイスが見つかりません', 'error');
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1500);
+        return;
+      }
+
+      // デバイス詳細を表示
+      const deviceDetailContainer = document.getElementById('device-detail-container');
+      deviceDetailContainer.innerHTML = generateDeviceDetailHTML(device);
+
+      // レビューを取得して表示
+      allReviews = getReviewsByDeviceId(deviceId);
+      filteredReviews = [...allReviews];
+
+      // レビュー統計を表示
+      const stats = getReviewStats(allReviews);
+      const statsContainer = document.getElementById('review-stats-container');
+      statsContainer.innerHTML = generateReviewStatsHTML(stats);
+
+      // レビューを表示
+      displayReviews();
+
+      // レビューモーダルを自動で開く（URLパラメータに?review=trueがある場合）
+      if (getQueryParam('review') === 'true') {
+        setTimeout(() => {
+          openReviewModal(deviceId);
+        }, 500);
+      }
+    });
+
+    function displayReviews() {
+      const sortBy = document.getElementById('review-sort')?.value || 'newest';
+      const sorted = sortReviews(filteredReviews, sortBy);
+      renderReviews(sorted, 'reviews-container');
+    }
+
+    function filterReviewsHandler() {
+      const minRating = parseInt(document.getElementById('rating-filter').value);
+      filteredReviews = minRating > 0 ? filterReviewsByRating(allReviews, minRating) : [...allReviews];
+      displayReviews();
+    }
+
+    function sortReviewsHandler() {
+      displayReviews();
+    }
+  </script>
+</body>
+</html>
